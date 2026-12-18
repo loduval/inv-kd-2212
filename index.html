@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#001b34">
+<title>Inventaire</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--nuit:#001b34;--marque:#0972d2;--marque-f:#0c3f91;--fond:#eef1f5;--trait:#c9d3df;--doux:#5b6878;--ok:#127a4b;--ok-c:#e3f4ea;--info:#0972d2;--info-c:#e4f0fb;--alerte:#a8431c;--alerte-c:#fde6dc;--refus:#b32d3a;--refus-c:#fbe3e6}
+html,body{height:100%}
+body{font-family:system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;background:var(--fond);color:var(--nuit);display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none}
+header{background:var(--nuit);color:#fff;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;flex:none}
+header .m b{display:block;font-size:17px;letter-spacing:.09em}header .m small{font-size:11px;letter-spacing:.14em;opacity:.75}
+header .c{text-align:right}header .c b{font-size:19px}header .c small{display:block;font-size:11px;opacity:.75}
+main{flex:1 1 auto;display:flex;flex-direction:column;gap:8px;padding:8px;min-height:0}
+.art{background:#fff;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-left:6px solid var(--trait);flex:none;min-height:78px}
+.art.on{border-left-color:var(--marque)}
+.art .e{font-size:11px;letter-spacing:.12em;color:var(--doux);font-weight:700}
+.art .r{font-size:28px;font-weight:800;font-family:ui-monospace,"Roboto Mono",monospace;letter-spacing:.02em}
+.art .t{text-align:right}.art .t b{font-size:30px;font-weight:800;display:block;line-height:1.05}.art .t small{font-size:11px;letter-spacing:.1em;color:var(--doux);font-weight:700}
+.pan{flex:1 1 auto;border-radius:12px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;gap:6px;min-height:0}
+.pan .ic{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px;font-weight:800;flex:none}
+.pan .ti{font-size:22px;font-weight:800;line-height:1.15;word-break:break-word}
+.pan .so{font-size:15px;line-height:1.3;word-break:break-word}
+.pan.ok{background:var(--ok-c);color:var(--ok)}.pan.ok .ic{background:var(--ok)}
+.pan.info{background:var(--info-c);color:var(--marque-f)}.pan.info .ic{background:var(--info)}
+.pan.alerte{background:var(--alerte-c);color:var(--alerte)}.pan.alerte .ic{background:var(--alerte)}
+.pan.refus{background:var(--refus-c);color:var(--refus)}.pan.refus .ic{background:var(--refus)}
+.der{background:#fff;border-radius:12px;padding:4px 12px;flex:none}
+.der div{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:5px 0;border-bottom:1px solid #e6ebf1;white-space:nowrap;overflow:hidden}
+.der div:last-child{border-bottom:0}.der span:first-child{overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,"Roboto Mono",monospace;font-weight:600}.der span:last-child{color:var(--doux)}
+.der .barre span:first-child{text-decoration:line-through;color:var(--doux)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}.g1{display:grid;grid-template-columns:1fr;gap:8px;flex:none}.g1 button{height:60px}
+button{height:66px;border:2px solid var(--trait);border-radius:12px;background:#fff;color:var(--marque-f);font-size:17px;font-weight:700;font-family:inherit;line-height:1.15;padding:0 6px}
+button:active{filter:brightness(.92)}
+button.p{background:var(--marque);border-color:var(--marque);color:#fff}button.v{background:var(--ok);border-color:var(--ok);color:#fff}
+button.d{background:var(--refus);border-color:var(--refus);color:#fff}button.a{background:var(--alerte);border-color:var(--alerte);color:#fff}
+button:disabled{opacity:.45}
+#voile{position:fixed;inset:0;background:var(--fond);display:none;flex-direction:column;padding:8px;gap:8px}
+#voile.on{display:flex}
+.carte{background:#fff;border-radius:12px;padding:12px;flex:none}
+.carte h2{font-size:12px;letter-spacing:.12em;color:var(--marque);margin-bottom:4px}
+.carte .gr{font-size:20px;font-weight:800}
+.carte p{font-size:14px;color:var(--doux);margin-top:4px;line-height:1.3}
+.affiche{background:#fff;border:3px solid var(--marque);border-radius:12px;height:64px;font-size:36px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.pave{flex:1 1 auto;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:8px;min-height:0}
+.pave button{height:auto;font-size:28px;color:var(--nuit)}
+.liste{flex:1 1 auto;overflow-y:auto;background:#fff;border-radius:12px;padding:4px 12px;min-height:0}
+.liste div{padding:8px 0;border-bottom:1px solid #e6ebf1;font-size:14px}.liste div:last-child{border-bottom:0}
+.liste b{font-family:ui-monospace,"Roboto Mono",monospace;font-size:16px}
+.fl{flex:1 1 auto;display:flex;flex-direction:column;gap:8px;min-height:0}
+.fl .carte{flex:1 1 0;display:flex;flex-direction:column;justify-content:center}
+#scan{position:fixed;left:-1000px;top:0;width:20px;height:20px;opacity:0;font-size:16px}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+</head><body>
+<input id="scan" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="none" aria-hidden="true">
+<header><div class="m"><b>KARL DUNGS</b><small>INVENTAIRE</small></div><div class="c"><b id="h-art">0 article</b><small id="h-lu">0 lecture</small></div></header>
+<main id="main">
+  <div class="art" id="art"></div>
+  <div class="pan info" id="pan"></div>
+  <div class="der" id="der"></div>
+  <div class="g">
+    <button class="p" id="b-qte">Quantité</button><button id="b-annul">Annuler la dernière</button>
+    <button class="v" id="b-fin">Fichiers de fin</button><button id="b-plus">Plus</button>
+  </div>
+</main>
+<div id="voile"></div>
+<script>
+"use strict";
+var VERSION = "2.3 · 17/12/2026";
+var CLE = "dungs-inventaire-simple-v2";
+// ---------------------------------------------------------------------------------------------------------------
+// LECTURE DES CODES (reprise du lecteur strict de la v1.6, revu par Codex R7 à R9)
+// ---------------------------------------------------------------------------------------------------------------
+function nettoyer(brut) {
+  return String(brut || "").replace(/^[\x00-\x20\x7f\u00a0]+/, "").replace(/^\][A-Za-z][0-9A-Za-z]/, "").replace(/[\x00-\x20\x7f\u00a0]+/g, "").toUpperCase();
+}
+// Identifiants ANSI MH10.8.2 : 1P = référence fournisseur (DUNGS : 1P + « DK » + réf.), S = série, Q = quantité ; enveloppe ISO 15434.
+function lireDI(brut) {
+  var t = String(brut || "").replace(/^[\x00-\x20\x7f]+/, "").replace(/^\][A-Za-z][0-9A-Za-z]/, "");
+  if (/[\x1d\x1e]/.test(t)) {
+    var champs = t.replace(/^\[\)>\x1e?(?:\d{2})?/, "").split(/[\x1d\x1e\x04]+/).map(function (c) { return c.replace(/^[\x00-\x20\x7f]+|[\x00-\x20\x7f]+$/g, "").toUpperCase(); }).filter(Boolean);
+    var refs = {}, series = {}, qtes = {}, nr = 0, ns = 0, nq = 0, douteux = null, r1 = null, s1 = null;
+    champs.forEach(function (c) { var m;
+      if ((m = c.match(/^1P(?:D[A-Z])?([0-9]{6,7}|[0-9]{6}[A-Z])$/))) { if (!refs[m[1]]) { refs[m[1]] = 1; nr++; r1 = m[1]; } }
+      else if ((m = c.match(/^S([0-9]{7,14})$/))) { if (!series[m[1]]) { series[m[1]] = 1; ns++; s1 = m[1]; } }
+      else if ((m = c.match(/^Q([0-9]{1,6})$/))) { var q = String(Number(m[1])); if (!qtes[q]) { qtes[q] = 1; nq++; } }
+      else if (/^(?:1P|S|Q)/.test(c)) { douteux = douteux || c; } });
+    if (douteux) return { ambigu: "champ illisible (" + douteux.slice(0, 24) + ")" };
+    if (nr > 1 || ns > 1 || nq > 1) return { ambigu: "plusieurs " + (nr > 1 ? "références" : ns > 1 ? "séries" : "quantités") + " dans le même code" };
+    if (nr === 1) return { ref: r1, serie: ns ? s1 : null };
+    return null;
+  }
+  var net = nettoyer(t), m = net.match(/^\[\)>(?:06)?1PD[A-Z]([0-9]{6,7})S([0-9]{7,14})(?:Q[0-9]{1,6})?$/);
+  if (m) return { ref: m[1], serie: m[2] };
+  m = net.match(/^1PD[A-Z]([0-9]{6,7}|[0-9]{6}[A-Z])S([0-9]{7,14})$/);          // grand code-barres du carton
+  if (m) return { ref: m[1], serie: m[2] };
+  m = net.match(/^1?PD[A-Z]([0-9]{6,7}|[0-9]{6}[A-Z])$/);                          // petit code P/N
+  if (m) return { ref: m[1], serie: null };
+  return null;
+}
+// Ce que signifie une lecture, sans fichier Sage. courant = référence de l'article en cours (ou null).
+// Règle vérifiée sur les états Sage 2024 et 2025 : références = 6 chiffres, 7 chiffres commençant par 2 ou 9, ou 6 chiffres + 1 lettre ;
+// séries = 8 à 14 chiffres, ou 7 chiffres commençant par 0 (« 0000001 » à « 0000004 »).
+//  - étiquette carton / Data Matrix : référence + série, sans ambiguïté ;
+//  - série (forme ci-dessus, éventuellement précédée de S) : série de l'article en cours ;
+//  - référence (forme ci-dessus) : un article (QR de l'étiquette de rayon, première ligne) ;
+//  - le reste est refusé (mais conservé dans le relevé).
+var RE_SERIE = /^S?([0-9]{8,14}|0[0-9]{6})$/, RE_REF = /^([0-9]{6}|[1-9][0-9]{6}|[0-9]{6}[A-Z])$/;
+function analyser(brut, courant) {
+  var di = lireDI(brut);
+  if (di && di.ambigu) return { type: "refus", titre: "Code abîmé ou mal lu", sous: "Rescannez l'étiquette (" + di.ambigu + ")" };
+  if (di && di.serie) return { type: "serie", ref: di.ref, serie: di.serie };
+  if (di) return { type: "article", ref: di.ref };
+  var n = nettoyer(brut), m = n.match(RE_SERIE);
+  if (m) {
+    if (!courant) return { type: "refus", titre: "Scannez d'abord l'article", sous: "Le code " + n + " est un numéro de série" };
+    return { type: "serie", ref: courant, serie: m[1], seule: true };
+  }
+  if (RE_REF.test(n)) return { type: "article", ref: n };
+  // QR de rayon dont le saut de ligne n'a pas été transmis : « 011775Robinet R 1/2 » (référence collée à la désignation)
+  // accepté seulement si la suite est clairement une désignation : commence par une lettre (pas « A » après 6 chiffres :
+  // les références à lettre connues sont 6 chiffres + A), contient une minuscule ou un espace, et ne ressemble pas à une série « S… ».
+  var c = String(brut).replace(/^[\x00-\x20\x7f]+/, "").replace(/^\][A-Za-z][0-9A-Za-z]/, "").match(/^([0-9]{6,7})([A-Za-z].*)$/);
+  if (c && RE_REF.test(c[1]) && /[a-z ]/.test(c[2]) && !/^S?[0-9]/.test(c[2]) && !(c[1].length === 6 && /^A/.test(c[2])))
+    return { type: "article", ref: c[1], colle: true };
+  return { type: "refus", titre: "Code non reconnu", sous: (n || "(vide)").slice(0, 40) };
+}
+// ---------------------------------------------------------------------------------------------------------------
+// JOURNAL : chaque événement est ajouté puis écrit aussitôt dans le Zebra ; tout le reste est recalculé.
+// ---------------------------------------------------------------------------------------------------------------
+function nouvelleSession() { var id = maintenant().replace(/[-: ]/g, "") + "-" + Math.random().toString(36).slice(2, 6).toUpperCase(); try { localStorage.setItem(CLE + "-session", id); } catch (e) {} return id; }
+var J = [], ecritOK = true, lectureKO = false, dernier = null, brutIllisible = null, motifKO = "";
+var RE_H = /^(20[2-9][0-9])-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]) ([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$/, RE_R = /^[0-9A-Z]{5,8}$/, RE_S = /^[0-9]{7,14}$/;
+function chaine(v, re) { return typeof v === "string" && re.test(v); }
+function dateOK(v) { if (!chaine(v, RE_H)) return false; var d = new Date(+v.slice(0, 4), +v.slice(5, 7) - 1, +v.slice(8, 10)); return d.getFullYear() === +v.slice(0, 4) && d.getMonth() === +v.slice(5, 7) - 1 && d.getDate() === +v.slice(8, 10); }
+function evValide(e, i) {
+  if (!e || typeof e !== "object" || e.n !== i + 1 || !dateOK(e.h)) return false;
+  if (e.annule !== undefined && !dateOK(e.annule)) return false;
+  switch (e.type) {
+    case "article": return chaine(e.ref, RE_R);
+    case "serie": case "doublon": return chaine(e.ref, RE_R) && chaine(e.serie, RE_S);
+    case "quantite": return chaine(e.ref, RE_R) && typeof e.qte === "number" && isFinite(e.qte) && e.qte >= 0 && e.qte <= 99999 && Math.floor(e.qte) === e.qte && (e.mode === "saisie" || e.mode === "ajout" || e.mode === "remplace");
+    case "annulation": return typeof e.cible === "number" && Math.floor(e.cible) === e.cible && e.cible >= 1 && e.cible <= i;
+    case "refus": case "test": return typeof e.brut === "string";
+    default: return false;
+  }
+}
+function valide(x) {
+  if (!Array.isArray(x) || !x.every(evValide)) return false;
+  var cibles = {}; x.forEach(function (e) { if (e.type === "annulation") cibles[e.cible] = 1; });
+  return x.every(function (e) { return (e.annule !== undefined) === !!cibles[e.n] && !(e.type === "annulation" && x[e.cible - 1].annule === undefined); });
+}
+function lireJ() {
+  var brut = null; try { brut = localStorage.getItem(CLE); } catch (e) { return { ko: "stockage inaccessible" }; }
+  if (brut === null) return { J: [], brut: null };
+  try { var x = JSON.parse(brut); if (valide(x)) return { J: x, brut: brut }; } catch (e) {}
+  return { ko: "données illisibles", brut: brut };
+}
+function ecrireJ() {
+  if (lectureKO) return (ecritOK = false);
+  try {
+    var avant = localStorage.getItem(CLE);
+    if (avant !== dernier) { lectureKO = true; motifKO = "les données ont changé ailleurs (page ouverte deux fois ?)"; brutIllisible = avant; return (ecritOK = false); }
+    var s = JSON.stringify(J); localStorage.setItem(CLE, s); ecritOK = localStorage.getItem(CLE) === s; if (ecritOK) dernier = s;
+  } catch (e) { ecritOK = false; }
+  return ecritOK;
+}
+function maintenant() { var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds()); }
+function ajouterEv(ev) { if (lectureKO) { ecritOK = false; return false; } ev.n = J.length + 1; ev.h = maintenant(); J.push(ev); if (!ecrireJ()) { J.pop(); return false; } return true; }
+// État recalculé : par référence, quantité (ajout / remplacement) et séries distinctes ; article en cours.
+function calculer() {
+  var A = {}, ordre = [], courant = null, lus = 0;
+  function art(r) { if (!A[r]) { A[r] = { ref: r, qte: null, series: [], vu: {} }; ordre.push(r); } return A[r]; }
+  J.forEach(function (e) {
+    if (e.annule && e.type !== "annulation") return;
+    if (e.type === "article") { art(e.ref); courant = e.ref; lus++; }
+    else if (e.type === "serie") { var a = art(e.ref); if (!a.vu[e.serie]) { a.vu[e.serie] = 1; a.series.push(e.serie); } courant = e.ref; lus++; }
+    else if (e.type === "quantite") { var b = art(e.ref); b.qte = e.mode === "ajout" && b.qte !== null ? b.qte + e.qte : e.qte; courant = null; }
+    else if (e.type === "doublon") { courant = e.ref; }
+    else if (e.type === "refus" || e.type === "test") { courant = null; }
+    else if (e.type === "annulation") { courant = null; }
+  });
+  return { A: A, ordre: ordre, courant: courant, lus: lus };
+}
+// ---------------------------------------------------------------------------------------------------------------
+// AFFICHAGE
+// ---------------------------------------------------------------------------------------------------------------
+var $ = function (i) { return document.getElementById(i); };
+function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function lisible(s) { return String(s).replace(/\x1d/g, "<GS>").replace(/\x1e/g, "<RS>").replace(/\x04/g, "<EOT>").replace(/\n/g, " ⏎ ").replace(/[\x00-\x1f\x7f]/g, " "); }
+var SV = function (d) { return '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>"; };
+var ICO = { scan: SV('<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6" stroke-width="2"/>'),
+  ok: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), alerte: SV('<path d="M12 6v8"/><path d="M12 18.5v.01" stroke-width="3.4"/>'),
+  refus: SV('<path d="M7 7l10 10M17 7L7 17"/>'), egal: SV('<path d="M6 9.5h12M6 14.5h12"/>'), info: SV('<path d="M12 11v7"/><path d="M12 6.5v.01" stroke-width="3.4"/>'),
+  annule: SV('<path d="M9 7L5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-3"/>') };
+var PAN = { cl: "info", ic: "scan", ti: "Scannez un article", so: "QR de l'étiquette de rayon ou étiquette du carton" };
+function panneau(cl, ic, ti, so) { PAN = { cl: cl, ic: ic, ti: ti, so: so || "" }; }
+function rendre() {
+  var E = calculer(), nbArt = E.ordre.length;
+  $("h-art").textContent = nbArt + (nbArt > 1 ? " articles" : " article");
+  var nl = J.filter(function (e) { return !e.annule && (e.type === "article" || e.type === "serie" || e.type === "quantite"); }).length;
+  $("h-lu").textContent = nl + (nl > 1 ? " saisies" : " saisie");
+  var c = E.courant ? E.A[E.courant] : null;
+  if (c) {
+    var tot = c.series.length ? c.series.length : (c.qte === null ? "–" : c.qte);
+    var lib = c.series.length ? (c.series.length > 1 ? "SÉRIES" : "SÉRIE") + (c.qte !== null ? " + QTÉ " + c.qte : "") : (c.qte === null ? "QUANTITÉ ?" : "COMPTÉ");
+    $("art").className = "art on";
+    $("art").innerHTML = '<div><div class="e">ARTICLE EN COURS</div><div class="r">' + esc(c.ref) + '</div></div><div class="t"><b>' + esc(tot) + "</b><small>" + lib + "</small></div>";
+  } else {
+    $("art").className = "art";
+    $("art").innerHTML = '<div><div class="e">ARTICLE EN COURS</div><div class="r" style="color:#9aa6b4">aucun</div></div><div class="t"><b>' + nbArt + '</b><small>ARTICLES</small></div>';
+  }
+  if (!J.length && PAN.ti === "Scannez un article") PAN.so = "QR de l'étiquette de rayon ou étiquette du carton · Hors réseau : " + (typeof ETAT !== "undefined" ? ETAT.horsReseau : "…");
+  $("pan").className = "pan " + PAN.cl;
+  $("pan").innerHTML = '<div class="ic">' + (ICO[PAN.ic] || ICO.info) + '</div><div class="ti">' + esc(PAN.ti) + '</div><div class="so">' + esc(PAN.so) + "</div>";
+  var h = "", vus = 0;
+  for (var i = J.length - 1; i >= 0 && vus < 3; i--) { var e = J[i]; if (e.type === "refus" || e.type === "annulation" || e.type === "test") continue; vus++;
+    var g = e.type === "quantite" ? e.ref + "  × " + e.qte + (e.mode === "ajout" ? " (ajout)" : "") : e.type === "serie" ? e.ref + "  S " + e.serie : e.type === "doublon" ? e.ref + "  S " + e.serie + " (déjà lue)" : e.ref;
+    h += "<div" + (e.annule ? ' class="barre"' : "") + "><span>" + esc(g) + "</span><span>" + esc(e.h.slice(11, 16)) + "</span></div>"; }
+  $("der").innerHTML = h || '<div><span style="font-family:inherit;font-weight:400;color:#5b6878">Aucune saisie</span><span></span></div>';
+  $("b-qte").disabled = !E.courant;
+  if (!ecritOK) { $("pan").className = "pan refus"; $("pan").innerHTML = '<div class="ic">' + ICO.refus + '</div><div class="ti">Enregistrement impossible</div><div class="so">' + esc(motifKO || "écriture refusée") + '. Ne continuez pas : touchez « Fichiers de fin », puis appelez Ax2lan.</div>'; }
+}
+// ---------------------------------------------------------------------------------------------------------------
+// SCANNER (DataWedge en sortie clavier, Entrée en fin de code). Une rafale de lignes rapprochées = UNE lecture.
+// ---------------------------------------------------------------------------------------------------------------
+var lignes = [], tFin = null, tSilence = null, ouvert = false, tHors = null;
+// Une lecture = les lignes arrivées sans pause de plus de 150 ms (QR de rayon : référence puis désignation).
+var avecEntree = false;   // "Enter", "Tab" ou false
+function vider() {
+  clearTimeout(tFin); clearTimeout(tSilence); tFin = tSilence = null;
+  var entree = !$("scan").value ? avecEntree : false; avecEntree = false;
+  if ($("scan").value) { lignes.push($("scan").value); $("scan").value = ""; }
+  var l = lignes.filter(function (x) { return String(x).replace(/[\s\x00-\x1f]/g, ""); }); lignes = [];
+  if (!l.length) return;
+  if (ouvert) return horsEcran();
+  traiterLignes(l, entree);
+}
+$("scan").addEventListener("keydown", function (e) {
+  if (e.key === "Enter" || e.keyCode === 13 || e.key === "Tab" || e.keyCode === 9) {
+    e.preventDefault(); clearTimeout(tSilence); tSilence = null;
+    lignes.push($("scan").value); $("scan").value = ""; avecEntree = (e.key === "Enter" || e.keyCode === 13) ? "Enter" : "Tab";
+    clearTimeout(tFin); tFin = setTimeout(vider, 150);
+  }
+});
+$("scan").addEventListener("input", function () {   // caractères en cours d'arrivée ; sans Entrée, la lecture se termine après 250 ms de silence
+  clearTimeout(tFin); tFin = null; clearTimeout(tSilence); tSilence = setTimeout(vider, 250);
+});
+function viser() { if (!ouvert) { try { $("scan").focus({ preventScroll: true }); } catch (e) { $("scan").focus(); } } }
+$("scan").addEventListener("blur", function () { setTimeout(viser, 30); });
+document.addEventListener("click", function () { setTimeout(viser, 0); });
+// un bouton touché juste après un scan : la lecture en cours est traitée AVANT l'action du bouton
+document.addEventListener("click", function () { if (!ouvert && (lignes.length || $("scan").value)) vider(); }, true);
+document.addEventListener("visibilitychange", function () { if (document.hidden) { if (!ouvert && (lignes.length || $("scan").value)) vider(); } else { controlerStockage(); rendre(); viser(); } });
+window.addEventListener("pagehide", function () { if (!ouvert && (lignes.length || $("scan").value)) vider(); });
+window.addEventListener("focus", viser);
+window.addEventListener("pageshow", viser);
+window.addEventListener("storage", function (e) { if ((e.key === CLE || e.key === null) && e.newValue !== dernier && !lectureKO) { lectureKO = true; ecritOK = false; motifKO = "la page est ouverte deux fois"; brutIllisible = e.newValue; rendre(); } });
+function controlerStockage() { if (lectureKO) return; var r = lireJ(); if (r.ko || r.brut !== dernier) { lectureKO = true; ecritOK = false; motifKO = r.ko || "les données ont changé ailleurs"; brutIllisible = r.brut; } }
+// Lecture faite pendant qu'un écran secondaire est ouvert : non enregistrée, et on le dit clairement.
+function horsEcran() {
+  bip(false);
+  if (!$("hors")) $("voile").insertAdjacentHTML("afterbegin", '<div id="hors" class="carte" style="background:#b32d3a;color:#fff;font-weight:700;font-size:16px;text-align:center">Lecture NON enregistrée : terminez d\'abord cet écran, puis rescannez</div>');
+}
+document.addEventListener("keydown", function (e) {
+  if (!ouvert) return;
+  if (e.key === "Enter" || e.keyCode === 13 || (e.key && e.key.length === 1)) { e.preventDefault(); clearTimeout(tHors); tHors = setTimeout(horsEcran, 60); }
+});
+// Première ligne = la lecture ; les lignes suivantes d'une même rafale sont la suite du QR (désignation),
+// sauf si elles sont elles-mêmes une étiquette complète (référence + série), traitée alors à part.
+function traiterLignes(l, entree) {
+  if (/^TEST/.test(nettoyer(l[0])) && (l.length === 1 || (l.length === 2 && nettoyer(l[0]) === "TESTQR"))) return testDepart(l, entree);
+  if (/^TEST/.test(nettoyer(l[0]))) { ajouterEv({ type: "refus", brut: l.join("\n") }); panneau("refus", "refus", "Lecture confuse", "Code de test mélangé à un autre code : refaites le test seul"); bip(false); return rendre(); }
+  var etiquettes = [], confuse = false;
+  for (var i = 1; i < l.length; i++) { var d = lireDI(l[i]);
+    if (d && !d.ambigu && d.serie) etiquettes.push(l[i]);                    // étiquette complète lue juste après : lecture à part
+    else if (/^TEST/.test(nettoyer(l[i])) || analyser(l[i], "X").type !== "refus") confuse = true; }   // autre code reconnaissable : on ne devine pas
+  if (confuse) { ajouterEv({ type: "refus", brut: l.join("\n") }); panneau("refus", "refus", "Lecture confuse", "Plusieurs codes reçus d'un coup. Rescannez l'article, puis ses séries une par une"); bip(false); return rendre(); }
+  traiter(l[0], l.join("\n"));
+  etiquettes.forEach(function (x) { traiter(x, x); });
+}
+function testDepart(l, entree) {
+  ajouterEv({ type: "test", brut: l.join("\n") });
+  var t = l.map(function (x) { return String(x).replace(/^[\x00-\x20\x7f]+|[\x00-\x20\x7f]+$/g, ""); }), detail, contenuOK;
+  if (t.length === 1 && t[0] === "TEST128") { contenuOK = true; detail = "Code-barres TEST128 reçu exactement"; }
+  else if (t.length === 2 && t[0] === "TESTQR" && t[1] === "LIGNE 2") { contenuOK = true; detail = "QR reçu exactement, en 2 lignes"; }
+  else if (t.length === 1 && t[0] === "TESTQRLIGNE 2") { contenuOK = true; detail = "QR reçu exactement, lignes collées (pris en charge)"; }
+  else { contenuOK = false; detail = "Reçu : « " + lisible(l.join("⏎")).slice(0, 40) + " » au lieu du code attendu"; }
+  var ok = contenuOK && entree === "Enter";
+  panneau(ok ? "ok" : "refus", ok ? "ok" : "refus", ok ? "Test réussi" : "Test ÉCHOUÉ : ne pas compter", detail + (entree === "Enter" ? " · touche Entrée reçue" : entree === "Tab" ? " · touche Tab reçue au lieu d'Entrée" : " · PAS de touche Entrée") + (ok ? "" : " · appelez Ax2lan"));
+  bip(ok); rendre();
+}
+function traiter(code, brut) {
+  if (!String(code).replace(/[\s\x00-\x1f]/g, "")) return;
+  var E = calculer(), r = analyser(code, E.courant);
+  if (r.type === "refus") { ajouterEv({ type: "refus", brut: brut }); panneau("refus", "refus", r.titre, r.sous + " · puis rescannez l'article"); bip(false); return rendre(); }
+  if (r.type === "article") {
+    if (!ajouterEv({ type: "article", ref: r.ref, brut: brut })) return rendre();
+    var a = E.A[r.ref];
+    if (a && (a.qte !== null || a.series.length)) panneau("alerte", "info", "Article " + r.ref + " déjà compté", a.series.length ? a.series.length + " série(s) déjà lue(s) : scannez les autres" : "Quantité déjà saisie : " + a.qte + ". Touchez Quantité pour ajouter ou remplacer");
+    else panneau("info", "scan", "Article " + r.ref, "Scannez les séries, ou touchez Quantité");
+    bip(true); return rendre();
+  }
+  if (r.type === "serie") {
+    var b = E.A[r.ref];
+    if (b && b.vu[r.serie]) { ajouterEv({ type: "doublon", ref: r.ref, serie: r.serie, brut: brut }); panneau("alerte", "egal", "Série déjà lue", r.ref + " · " + r.serie + " n'est comptée qu'une fois"); bip(false); return rendre(); }
+    if (!ajouterEv({ type: "serie", ref: r.ref, serie: r.serie, seule: !!r.seule, brut: brut })) return rendre();
+    var nb = (b ? b.series.length : 0) + 1;
+    panneau("ok", "ok", "Série " + r.serie, "Article " + r.ref + " · " + nb + (nb > 1 ? " séries" : " série"));
+    bip(true); return rendre();
+  }
+}
+var ctx = null;
+function bip(bon) { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); var o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = bon ? 1200 : 300; g.gain.value = .15; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + (bon ? .08 : .35)); } catch (e) {} }
+// ---------------------------------------------------------------------------------------------------------------
+// ÉCRANS SECONDAIRES
+// ---------------------------------------------------------------------------------------------------------------
+function ouvrir(html) { if (lignes.length || $("scan").value) vider(); ouvert = true; $("voile").innerHTML = html; $("voile").className = "on"; $("scan").blur(); }
+function fermer() { ouvert = false; $("voile").className = ""; $("voile").innerHTML = ""; rendre(); viser(); }
+function sur(id, f) { var b = $(id); if (b) b.onclick = function (e) { e.stopPropagation(); f(); }; }
+function question(titre, texte, choix, ton) {   // choix : [{lib, cl, f}] (2 ou 4)
+  ton = ton || (choix.some(function (c) { return c.cl === "d"; }) ? "refus" : "alerte");
+  var h = '<div class="pan ' + ton + '"><div class="ic">' + ICO[ton === "refus" ? "refus" : "alerte"] + '</div><div class="ti">' + esc(titre) + '</div><div class="so">' + esc(texte) + '</div></div><div class="g">';
+  choix.forEach(function (c, i) { h += '<button id="q' + i + '" class="' + (c.cl || "") + '">' + esc(c.lib) + "</button>"; });
+  ouvrir(h + "</div>"); choix.forEach(function (c, i) { sur("q" + i, c.f); });
+}
+$("b-qte").onclick = function () {
+  var E = calculer(); if (!E.courant) return; var ref = E.courant, a = E.A[ref], n = "";
+  var t = ""; ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "C"].forEach(function (k) { t += '<button data-k="' + k + '">' + k + "</button>"; });
+  ouvrir('<div class="carte"><h2>QUANTITÉ À ENREGISTRER</h2><div class="gr">Article ' + esc(ref) + "</div>" + (a.series.length ? "<p><b>Unités SANS étiquette seulement</b>, en plus des " + a.series.length + " série(s) déjà scannée(s)" + (a.qte !== null ? " ; déjà saisi : " + a.qte : "") + "</p>" : a.qte !== null ? "<p>Déjà compté : " + a.qte + "</p>" : "<p>Comptez toutes les unités de cet article</p>") +
+    '</div><div class="affiche" id="aff">0</div><div class="pave">' + t + '</div><div class="g"><button id="q-non">Annuler</button><button class="p" id="q-oui">Valider</button></div>');
+  Array.prototype.forEach.call($("voile").querySelectorAll("[data-k]"), function (b) { b.onclick = function (e) { e.stopPropagation(); var k = b.getAttribute("data-k");
+    if (k === "C") n = ""; else if (k === "⌫") n = n.slice(0, -1); else if (n.length < 5) n = (n === "0" ? "" : n) + k; $("aff").textContent = n || "0"; }; });
+  sur("q-non", fermer);
+  sur("q-oui", function () {
+    if (n === "") return; var q = Number(n);
+    var enreg = function (mode) { if (ajouterEv({ type: "quantite", ref: ref, qte: q, mode: mode })) { var x = calculer().A[ref]; panneau("ok", "ok", "Quantité enregistrée", "Article " + ref + " : " + x.qte + (mode === "ajout" ? " (ajout de " + q + ")" : "") + " · scannez l'article suivant"); bip(true); } fermer(); };
+    if (a.qte === null) return enreg("saisie");
+    question("Déjà compté : " + a.qte, "Que faire de " + q + " ?", [
+      { lib: "Ajouter (= " + (a.qte + q) + ")", cl: "v", f: function () { enreg("ajout"); } }, { lib: "Remplacer par " + q, cl: "a", f: function () { enreg("remplace"); } },
+      { lib: "Ne rien enregistrer", f: fermer }, { lib: "Retaper", f: function () { fermer(); $("b-qte").onclick(); } }]);
+  });
+};
+function saisieManuelle() {
+  var n = "", t = ""; ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "C"].forEach(function (k) { t += '<button data-k="' + k + '">' + k + "</button>"; });
+  ouvrir('<div class="carte"><h2>RÉFÉRENCE TAPÉE À LA MAIN</h2><div class="gr">Étiquette de rayon illisible</div><p>Tapez la référence complète (6 ou 7 chiffres), puis comptez comme d\'habitude</p></div><div class="affiche" id="aff">–</div><div class="pave">' + t + '</div><div class="g"><button id="m-non">Annuler</button><button class="p" id="m-oui">Valider</button></div>');
+  Array.prototype.forEach.call($("voile").querySelectorAll("[data-k]"), function (b) { b.onclick = function (e) { e.stopPropagation(); var k = b.getAttribute("data-k");
+    if (k === "C") n = ""; else if (k === "⌫") n = n.slice(0, -1); else if (n.length < 7) n += k; $("aff").textContent = n || "–"; }; });
+  sur("m-non", fermer);
+  sur("m-oui", function () {
+    if (!RE_REF.test(n)) { $("aff").textContent = n + " ?"; bip(false); return; }
+    if (ajouterEv({ type: "article", ref: n, manuel: true })) { panneau("info", "scan", "Article " + n + " (tapé)", "Scannez les séries, ou touchez Quantité"); bip(true); }
+    fermer();
+  });
+}
+$("b-annul").onclick = function () {
+  for (var i = J.length - 1; i >= 0; i--) if (!J[i].annule && (J[i].type === "article" || J[i].type === "serie" || J[i].type === "quantite")) break;
+  if (i < 0) { panneau("info", "info", "Rien à annuler", ""); return rendre(); }
+  var e = J[i], lib = e.type === "quantite" ? "Quantité " + e.qte + " de " + e.ref : e.type === "serie" ? "Série " + e.serie + " de " + e.ref : "Article " + e.ref;
+  question("Annuler la dernière saisie ?", lib, [{ lib: "Non, garder", f: fermer }, { lib: "Oui, annuler", cl: "d", f: function () {
+    e.annule = maintenant();
+    if (ajouterEv({ type: "annulation", ref: e.ref, serie: e.serie, cible: e.n })) panneau("info", "annule", "Saisie annulée", lib + " · scannez à nouveau l'article"); else delete e.annule;
+    fermer(); } }]);
+};
+// Fichiers de fin : deux fichiers, deux touches (un téléchargement par touche, pas d'alerte de Chrome).
+function horo() { return maintenant().replace(/[-: ]/g, "").replace(/^(\d{8})(\d{4})\d*/, "$1-$2"); }
+function q(v) { return '"' + String(v === undefined || v === null ? "" : v).replace(/"/g, '""') + '"'; }
+function csvComptage() {
+  var E = calculer(), s = "\ufeffCode article;Description;Qté;N° Série\r\n";
+  E.ordre.forEach(function (r) { var a = E.A[r];
+    if (a.qte !== null) s += [q(r), q(""), q(a.qte), q("")].join(";") + "\r\n";
+    a.series.forEach(function (x) { s += [q(r), q(""), q(1), q(x)].join(";") + "\r\n"; }); });
+  return s;
+}
+function csvReleve() {
+  var s = "\ufeffN°;Heure;Type;Référence;N° série;Quantité;Mode;Annulée le;Annule la ligne;Série seule;Code lu;Code lu exact (JSON);Session;Version\r\n";
+  J.forEach(function (e) { s += [e.n, q(e.h), q(e.type), q(e.ref), q(e.serie), q(e.qte), q(e.manuel ? "tapée à la main" : e.mode), q(e.annule), q(e.cible), q(e.seule ? "oui" : ""), q(e.brut !== undefined ? lisible(e.brut) : ""), q(e.brut !== undefined ? JSON.stringify(e.brut) : ""), q(SESSION), q(VERSION)].join(";") + "\r\n"; });
+  return s;
+}
+function telecharger(nom, txt) { var b = new Blob([txt], { type: "text/csv;charset=utf-8" }), u = URL.createObjectURL(b), a = document.createElement("a"); a.href = u; a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 30000); }
+$("b-fin").onclick = function () {
+  if (lectureKO) {
+    ouvrir('<div class="pan refus"><div class="ic">' + ICO.refus + '</div><div class="ti">Données à récupérer</div><div class="so">' + esc(motifKO) + ". Enregistrez les données brutes, puis appelez Ax2lan. N'effacez rien.</div></div>" +
+      '<div class="g1"><button class="v" id="f-b">Enregistrer les données brutes</button><button id="f-r">Retour</button></div>');
+    sur("f-b", function () { var brut = brutIllisible; try { if (brut === null || brut === undefined) brut = localStorage.getItem(CLE); } catch (e) {}
+      telecharger("Donnees-brutes_" + horo() + ".txt", String(brut === null || brut === undefined ? "(vide)" : brut) + "\r\n---\r\n" + JSON.stringify(J)); $("f-b").textContent = "✓ Demandé : vérifiez Téléchargements"; });
+    sur("f-r", fermer); return;
+  }
+  var E = calculer(), sansQ = E.ordre.filter(function (r) { return E.A[r].qte === null && !E.A[r].series.length; });
+  var nS = 0; E.ordre.forEach(function (r) { nS += E.A[r].series.length; });
+  var h = '<div class="carte"><h2>FICHIERS DE FIN</h2><div class="gr">' + E.ordre.length + " articles · " + nS + " séries</div><p>À faire à midi et en fin de journée. Les fichiers vont dans Téléchargements ; le comptage peut continuer.</p></div>";
+  if (sansQ.length) h += '<div class="liste"><div style="color:#a8431c;font-weight:700">' + sansQ.length + " article(s) scanné(s) sans quantité ni série :</div>" + sansQ.map(function (r) { return "<div><b>" + esc(r) + "</b></div>"; }).join("") + "</div>";
+  else h += '<div class="fl"><div class="carte"><div class="gr">1 · Comptage</div><p>Une ligne par quantité et par série, au format du client</p></div><div class="carte"><div class="gr">2 · Relevé complet</div><p>Toutes les lectures dans l\'ordre, indispensable pour la comparaison</p></div></div>';
+  ouvrir(h + '<div class="g1"><button class="v" id="f-1">1 · Enregistrer le Comptage</button><button class="v" id="f-2">2 · Enregistrer le Relevé complet</button><button id="f-r">Retour</button></div>');
+  var fait = function (id, nom) { var b = $(id); b.textContent = "✓ Demandé : vérifiez Téléchargements"; b.className = ""; panneau("info", "info", "Fichier demandé", nom + " : vérifiez qu'il est dans Téléchargements"); };
+  sur("f-1", function () { var nom = "Comptage_" + horo() + "_n" + J.length + ".csv"; telecharger(nom, csvComptage()); fait("f-1", nom); });
+  sur("f-2", function () { var nom = "Releve-complet_" + horo() + "_n" + J.length + ".csv"; telecharger(nom, csvReleve()); fait("f-2", nom); });
+  sur("f-r", fermer);
+};
+$("b-plus").onclick = function () {
+  var E = calculer(), nv = J.filter(function (e) { return !e.annule && (e.type === "article" || e.type === "serie" || e.type === "quantite"); }).length;
+  ouvrir('<div class="fl"><div class="carte"><h2>INVENTAIRE DANS LE ZEBRA</h2><div class="gr">' + E.ordre.length + (E.ordre.length > 1 ? " articles · " : " article · ") + nv + (nv > 1 ? " saisies" : " saisie") + "</div><p>Version " + VERSION + " · session " + esc(SESSION) + '</p></div>' +
+    '<div class="carte"><h2>HORS RÉSEAU</h2><div class="gr">' + esc(ETAT.horsReseau) + '</div><p>Une fois prête, la page s\'ouvre sans Wi-Fi</p></div>' +
+    '<div class="carte"><h2>STOCKAGE DURABLE</h2><div class="gr">' + esc(ETAT.durable) + '</div><p>Chaque saisie est écrite et relue dans le Zebra</p></div>' +
+    '</div>' +
+    '<div class="g1"><button class="p" id="p-ref">Taper une référence (étiquette illisible)</button><button id="p-rel">Recharger la page</button><button class="d" id="p-eff">Tout effacer</button><button id="p-r">Retour</button></div>');
+  sur("p-ref", saisieManuelle);
+  sur("p-r", fermer); sur("p-rel", function () { location.reload(); });
+  sur("p-eff", function () { question("Tout effacer ?", "Faites d'abord « Fichiers de fin ». " + J.length + " événements seront supprimés.", [{ lib: "Non", f: fermer }, { lib: "Continuer", cl: "d", f: function () {
+    question("Dernière confirmation", "Cette action est définitive.", [{ lib: "Garder", f: fermer }, { lib: "Effacer définitivement", cl: "d", f: function () {
+      var ancien = J;
+      try { var cle = CLE + "-efface-" + Date.now(), copie = JSON.stringify(J); localStorage.setItem(cle, copie); if (localStorage.getItem(cle) !== copie) throw 0; }
+      catch (e) { panneau("refus", "refus", "Effacement refusé", "La copie de sécurité n'a pas pu être faite. Rien n'a été effacé"); return fermer(); }
+      J = []; if (ecrireJ()) { SESSION = nouvelleSession(); panneau("info", "scan", "Inventaire vidé", "Scannez un article"); } else J = ancien;
+      fermer(); } }]); } }]); });
+};
+// ---------------------------------------------------------------------------------------------------------------
+var SESSION = null; try { SESSION = localStorage.getItem(CLE + "-session"); } catch (e) {}
+var lu = lireJ();
+if (lu.ko) { ecritOK = false; lectureKO = true; motifKO = lu.ko; brutIllisible = lu.brut; J = []; } else { J = lu.J; dernier = lu.brut; }
+if (!SESSION) SESSION = nouvelleSession();
+if (J.length) panneau("info", "scan", "Reprise : " + J.length + " événements retrouvés", "Continuez à scanner");
+var ETAT = { horsReseau: "vérification…", durable: "vérification…" };
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(function (ok) { ETAT.durable = ok ? "OUI" : "non garanti : fichiers de fin à midi"; rendre(); }, function () { ETAT.durable = "inconnu"; }); else ETAT.durable = "non disponible"; } catch (e) { ETAT.durable = "inconnu"; }
+function verifierHorsReseau() {
+  if (!(location.protocol === "https:" && "serviceWorker" in navigator && window.caches)) { ETAT.horsReseau = "NON (page non hébergée en https)"; return rendre(); }
+  navigator.serviceWorker.register("sw.js").then(function () { return navigator.serviceWorker.ready; }).then(function () { return caches.match("index.html"); })
+    .then(function (r) { ETAT.horsReseau = r ? "PRÊT" : "pas encore : gardez le Wi-Fi et rechargez"; rendre(); }, function () { ETAT.horsReseau = "NON : gardez le Wi-Fi, appelez Ax2lan"; rendre(); });
+}
+verifierHorsReseau();
+rendre(); viser();
+</script></body></html>
+
