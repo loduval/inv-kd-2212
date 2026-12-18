@@ -68,7 +68,7 @@ button:disabled{opacity:.45}
 <div id="voile"></div>
 <script>
 "use strict";
-var VERSION = "2.5 · 18/12/2026";
+var VERSION = "2.5.1 · 18/12/2026";
 var CLE = "dungs-inventaire-simple-v2";
 // ---------------------------------------------------------------------------------------------------------------
 // LECTURE DES CODES (reprise du lecteur strict de la v1.6, revu par Codex R7 à R9)
@@ -244,10 +244,10 @@ function envoyer(motif) {
   var h = { "Authorization": "Bearer " + cle, "Accept": "application/vnd.github+json" };
   fetch(nom + "?t=" + Date.now(), { headers: h, cache: "no-store", signal: arret && arret.signal }).then(function (r) { return r.status === 200 ? r.json() : null; })
     .then(function (ex) { return fetch(nom, { method: "PUT", headers: h, signal: arret && arret.signal, body: JSON.stringify({ message: "Relevé " + SESSION + " n" + n, content: b64(corps), sha: ex && ex.sha ? ex.sha : undefined }) }); })
-    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); ENVOI.dernierN = n; ENVOI.etat = "OK à " + maintenant().slice(11, 16) + " (" + n + " évén.)"; })
-    .catch(function (e) { ENVOI.etat = "ÉCHEC à " + maintenant().slice(11, 16) + " (" + (e && e.message || e) + ") : nouvel essai plus tard"; })
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); ENVOI.dernierN = n; ENVOI.ok = true; ENVOI.etat = "OK à " + maintenant().slice(11, 16) + " (" + n + " évén.)"; })
+    .catch(function (e) { ENVOI.ok = false; ENVOI.dernierN = J.length; ENVOI.etat = "ÉCHEC à " + maintenant().slice(11, 16) + " (" + (e && e.message || e) + ") : nouvel essai plus tard"; })
     .then(function () { clearTimeout(minuteur); ENVOI.enCours = false; if (ouvert && $("envoi")) $("envoi").textContent = ENVOI.etat;
-      if (ENVOI.aRefaire || J.length > ENVOI.dernierN && J.length - ENVOI.dernierN >= 25) { var m = ENVOI.aRefaire || "rattrapage"; setTimeout(function () { envoyer(m); }, 1500); } });
+      if (ENVOI.ok && (ENVOI.aRefaire || J.length - ENVOI.dernierN >= 25)) { var m = ENVOI.aRefaire || "rattrapage"; setTimeout(function () { envoyer(m); }, 1500); } });
 }
 function envoiPeutEtre() { if (J.length - ENVOI.dernierN >= 25) envoyer("toutes les 25"); }
 var lignes = [], tFin = null, tSilence = null, ouvert = false, tHors = null;
