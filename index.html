@@ -50,6 +50,17 @@ button:disabled{opacity:.45}
 .liste b{font-family:ui-monospace,"Roboto Mono",monospace;font-size:16px}
 .fl{flex:1 1 auto;display:flex;flex-direction:column;gap:8px;min-height:0}
 .fl .carte{flex:1 1 0;display:flex;flex-direction:column;justify-content:center}
+.pan.vue{background:#fff;justify-content:flex-start;align-items:stretch;text-align:left;padding:10px;gap:8px}
+.statut{font-size:15px;font-weight:700;padding:8px 10px;border-radius:10px;line-height:1.25}
+.statut.ok{background:var(--ok-c);color:var(--ok)}.statut.info{background:var(--info-c);color:var(--marque-f)}.statut.alerte{background:var(--alerte-c);color:var(--alerte)}.statut.refus{background:var(--refus-c);color:var(--refus)}
+.choix{flex:1 1 auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-height:0}
+.choix button{height:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:19px;padding:8px}
+.choix button svg{width:54px;height:54px}
+.compteur{display:flex;align-items:baseline;gap:10px;padding:0 4px}.compteur b{font-size:46px;line-height:1;font-weight:800}.compteur span{font-size:16px;font-weight:700;color:var(--doux)}
+.lser{flex:1 1 auto;overflow-y:auto;border-top:1px solid #e6ebf1;min-height:0}
+.lser div{display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px solid #e6ebf1;font-family:ui-monospace,"Roboto Mono",monospace;font-size:16px;font-weight:600}
+.lser div span:last-child{font-family:inherit;font-weight:400;color:var(--doux);font-size:13px}
+.pan.vue button.fin{height:60px;flex:none}
 #scan{position:fixed;left:-1000px;top:0;width:20px;height:20px;opacity:0;font-size:16px}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -68,7 +79,7 @@ button:disabled{opacity:.45}
 <div id="voile"></div>
 <script>
 "use strict";
-var VERSION = "2.5.2 · 18/12/2026";
+var VERSION = "2.6 · 18/12/2026";
 var CLE = "dungs-inventaire-simple-v2";
 // ---------------------------------------------------------------------------------------------------------------
 // LECTURE DES CODES (reprise du lecteur strict de la v1.6, revu par Codex R7 à R9)
@@ -145,6 +156,7 @@ function evValide(e, i) {
     case "article": return chaine(e.ref, RE_R);
     case "serie": case "doublon": return chaine(e.ref, RE_R) && chaine(e.serie, RE_S);
     case "quantite": return chaine(e.ref, RE_R) && typeof e.qte === "number" && isFinite(e.qte) && e.qte >= 0 && e.qte <= 99999 && Math.floor(e.qte) === e.qte && (e.mode === "saisie" || e.mode === "ajout" || e.mode === "remplace");
+    case "fin": return chaine(e.ref, RE_R);
     case "annulation": return typeof e.cible === "number" && Math.floor(e.cible) === e.cible && e.cible >= 1 && e.cible <= i;
     case "refus": case "test": return typeof e.brut === "string";
     default: return false;
@@ -183,7 +195,7 @@ function calculer() {
     else if (e.type === "quantite") { var b = art(e.ref); b.qte = e.mode === "ajout" && b.qte !== null ? b.qte + e.qte : e.qte; courant = null; }
     else if (e.type === "doublon") { courant = e.ref; }
     else if (e.type === "refus" || e.type === "test") { courant = null; }
-    else if (e.type === "annulation") { courant = null; }
+    else if (e.type === "annulation" || e.type === "fin") { courant = null; }
   });
   return { A: A, ordre: ordre, courant: courant, lus: lus };
 }
@@ -198,6 +210,10 @@ var ICO = { scan: SV('<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d=
   ok: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), alerte: SV('<path d="M12 6v8"/><path d="M12 18.5v.01" stroke-width="3.4"/>'),
   refus: SV('<path d="M7 7l10 10M17 7L7 17"/>'), egal: SV('<path d="M6 9.5h12M6 14.5h12"/>'), info: SV('<path d="M12 11v7"/><path d="M12 6.5v.01" stroke-width="3.4"/>'),
   annule: SV('<path d="M9 7L5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-3"/>') };
+var SVF = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">' + d + "</svg>"; };
+ICO.pave = SVF('<rect x="3" y="3" width="4.5" height="4.5" rx="1"/><rect x="9.75" y="3" width="4.5" height="4.5" rx="1"/><rect x="16.5" y="3" width="4.5" height="4.5" rx="1"/><rect x="3" y="9.75" width="4.5" height="4.5" rx="1"/><rect x="9.75" y="9.75" width="4.5" height="4.5" rx="1"/><rect x="16.5" y="9.75" width="4.5" height="4.5" rx="1"/><rect x="3" y="16.5" width="4.5" height="4.5" rx="1"/><rect x="9.75" y="16.5" width="4.5" height="4.5" rx="1"/><rect x="16.5" y="16.5" width="4.5" height="4.5" rx="1"/>');
+ICO.barres = SVF('<path d="M5 4v16" stroke-width="2.6"/><path d="M12 4v16" stroke-width="4.2"/><path d="M19 4v16" stroke-width="2.6"/>');
+var MODE_SERIE = null;   // référence pour laquelle Marc a choisi « Numéros de série » (affichage seulement)
 var PAN = { cl: "info", ic: "scan", ti: "Scannez un article", so: "QR de l'étiquette de rayon ou étiquette du carton" };
 function panneau(cl, ic, ti, so) { PAN = { cl: cl, ic: ic, ti: ti, so: so || "" }; }
 function rendre() {
@@ -207,8 +223,9 @@ function rendre() {
   $("h-lu").textContent = nl + (nl > 1 ? " saisies" : " saisie");
   var c = E.courant ? E.A[E.courant] : null;
   if (c) {
-    var tot = c.series.length ? c.series.length : (c.qte === null ? "–" : c.qte);
-    var lib = c.series.length ? (c.series.length > 1 ? "SÉRIES" : "SÉRIE") + (c.qte !== null ? " + QTÉ " + c.qte : "") : (c.qte === null ? "QUANTITÉ ?" : "COMPTÉ");
+    var enSerie = c.series.length || MODE_SERIE === c.ref;
+    var tot = enSerie ? c.series.length : (c.qte === null ? "–" : c.qte);
+    var lib = enSerie ? (c.series.length > 1 ? "SÉRIES" : "SÉRIE") + (c.qte !== null ? " + " + c.qte + " SANS ÉTIQ." : "") : (c.qte === null ? "À COMPTER" : "COMPTÉ");
     $("art").className = "art on";
     $("art").innerHTML = '<div><div class="e">ARTICLE EN COURS</div><div class="r">' + esc(c.ref) + '</div></div><div class="t"><b>' + esc(tot) + "</b><small>" + lib + "</small></div>";
   } else {
@@ -216,14 +233,32 @@ function rendre() {
     $("art").innerHTML = '<div><div class="e">ARTICLE EN COURS</div><div class="r" style="color:#9aa6b4">aucun</div></div><div class="t"><b>' + nbArt + '</b><small>ARTICLES</small></div>';
   }
   if (!J.length && PAN.ti === "Scannez un article") PAN.so = "QR de l'étiquette de rayon ou étiquette du carton · Hors réseau : " + (typeof ETAT !== "undefined" ? ETAT.horsReseau : "…");
-  $("pan").className = "pan " + PAN.cl;
-  $("pan").innerHTML = '<div class="ic">' + (ICO[PAN.ic] || ICO.info) + '</div><div class="ti">' + esc(PAN.ti) + '</div><div class="so">' + esc(PAN.so) + "</div>";
+  if (MODE_SERIE && MODE_SERIE !== E.courant) MODE_SERIE = null;
+  var statut = '<div class="statut ' + PAN.cl + '">' + esc(PAN.ti) + (PAN.so ? '<br><span style="font-weight:400">' + esc(PAN.so) + "</span>" : "") + "</div>";
+  $("der").style.display = "";
+  if (c && (c.series.length || MODE_SERIE === c.ref)) {          // écran des numéros de série de l'article en cours
+    var ls = c.series.slice().reverse().map(function (x, k) { return "<div><span>" + esc(x) + "</span><span>n° " + (c.series.length - k) + "</span></div>"; }).join("");
+    $("pan").className = "pan vue";
+    $("pan").innerHTML = statut + '<div class="compteur"><b>' + c.series.length + "</b><span>" + (c.series.length > 1 ? "NUMÉROS DE SÉRIE LUS" : "NUMÉRO DE SÉRIE LU") + '</span></div><div class="lser">' + (ls || '<p style="display:flex;justify-content:center;align-items:center;height:100%;color:#c9d3df">' + ICO.barres.replace("<svg ", '<svg width="90" height="90" ') + "</p>") +
+      '</div><button class="v fin" id="s-fin">Article terminé</button>';
+    $("der").style.display = "none";
+    $("s-fin").onclick = function (ev) { ev.stopPropagation(); terminerArticle(); };
+  } else if (c && c.qte === null) {                             // choix : quantité ou numéros de série
+    $("pan").className = "pan vue";
+    $("pan").innerHTML = statut + '<div class="choix"><button id="c-qte">' + ICO.pave + 'Quantité</button><button id="c-ser">' + ICO.barres + "Numéros de série</button></div>";
+    $("c-qte").onclick = function (ev) { ev.stopPropagation(); $("b-qte").onclick(); };
+    $("c-ser").onclick = function (ev) { ev.stopPropagation(); MODE_SERIE = c.ref; panneau("info", "barres", "Article " + c.ref + " : numéros de série", "Scannez le code-barres de chaque unité"); rendre(); };
+  } else {
+    $("pan").className = "pan " + PAN.cl;
+    $("pan").innerHTML = '<div class="ic">' + (ICO[PAN.ic] || ICO.info) + '</div><div class="ti">' + esc(PAN.ti) + '</div><div class="so">' + esc(PAN.so) + "</div>";
+  }
   var h = "", vus = 0;
-  for (var i = J.length - 1; i >= 0 && vus < 3; i--) { var e = J[i]; if (e.type === "refus" || e.type === "annulation" || e.type === "test") continue; vus++;
+  for (var i = J.length - 1; i >= 0 && vus < 3; i--) { var e = J[i]; if (e.type === "refus" || e.type === "annulation" || e.type === "test" || e.type === "fin") continue; vus++;
     var g = e.type === "quantite" ? e.ref + "  × " + e.qte + (e.mode === "ajout" ? " (ajout)" : "") : e.type === "serie" ? e.ref + "  S " + e.serie : e.type === "doublon" ? e.ref + "  S " + e.serie + " (déjà lue)" : e.ref;
     h += "<div" + (e.annule ? ' class="barre"' : "") + "><span>" + esc(g) + "</span><span>" + esc(e.h.slice(11, 16)) + "</span></div>"; }
   $("der").innerHTML = h || '<div><span style="font-family:inherit;font-weight:400;color:#5b6878">Aucune saisie</span><span></span></div>';
   $("b-qte").disabled = !E.courant;
+  $("b-qte").textContent = c && (c.series.length || MODE_SERIE === c.ref) ? "Unités sans étiquette" : "Quantité";
   if (!ecritOK) { $("pan").className = "pan refus"; $("pan").innerHTML = '<div class="ic">' + ICO.refus + '</div><div class="ti">Enregistrement impossible</div><div class="so">' + esc(motifKO || "écriture refusée") + '. Ne continuez pas : touchez « Fichiers de fin », puis appelez Ax2lan.</div>'; }
 }
 // ---------------------------------------------------------------------------------------------------------------
@@ -334,7 +369,7 @@ function traiter(code, brut) {
     if (!ajouterEv({ type: "article", ref: r.ref, brut: brut })) return rendre();
     var a = E.A[r.ref];
     if (a && (a.qte !== null || a.series.length)) panneau("alerte", "info", "Article " + r.ref + " déjà compté", a.series.length ? a.series.length + " série(s) déjà lue(s) : scannez les autres" : "Quantité déjà saisie : " + a.qte + ". Touchez Quantité pour ajouter ou remplacer");
-    else panneau("info", "scan", "Article " + r.ref, "Scannez les séries, ou touchez Quantité");
+    else panneau("info", "scan", "Article " + r.ref, "Comment le compter ?");
     bip(true); return rendre();
   }
   if (r.type === "serie") {
@@ -377,6 +412,11 @@ $("b-qte").onclick = function () {
       { lib: "Ne rien enregistrer", f: fermer }, { lib: "Retaper", f: function () { fermer(); $("b-qte").onclick(); } }]);
   });
 };
+function terminerArticle() {
+  var E = calculer(); if (!E.courant) return; var c = E.A[E.courant];
+  if (ajouterEv({ type: "fin", ref: c.ref })) { MODE_SERIE = null; panneau("ok", "ok", "Article " + c.ref + " terminé", c.series.length + (c.series.length > 1 ? " numéros de série" : " numéro de série") + (c.qte !== null ? " + " + c.qte + " sans étiquette" : "") + " · scannez l'article suivant"); bip(true); }
+  rendre();
+}
 function saisieManuelle() {
   var n = "", t = ""; ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "C"].forEach(function (k) { t += '<button data-k="' + k + '">' + k + "</button>"; });
   ouvrir('<div class="carte"><h2>RÉFÉRENCE TAPÉE À LA MAIN</h2><div class="gr">Étiquette de rayon illisible</div><p>Tapez la référence complète (6 ou 7 chiffres), puis comptez comme d\'habitude</p></div><div class="affiche" id="aff">–</div><div class="pave">' + t + '</div><div class="g"><button id="m-non">Annuler</button><button class="p" id="m-oui">Valider</button></div>');
