@@ -79,7 +79,7 @@ button:disabled{opacity:.45}
 <div id="voile"></div>
 <script>
 "use strict";
-var VERSION = "2.7 · 18/12/2026";
+var VERSION = "2.7.1 · 18/12/2026";
 var CLE = "dungs-inventaire-simple-v2";
 // ---------------------------------------------------------------------------------------------------------------
 // LECTURE DES CODES (reprise du lecteur strict de la v1.6, revu par Codex R7 à R9)
@@ -258,7 +258,7 @@ function rendre() {
   $("der").innerHTML = h || '<div><span style="font-family:inherit;font-weight:400;color:#5b6878">Aucune saisie</span><span></span></div>';
   $("b-qte").disabled = !E.courant;
   $("b-qte").textContent = c && (c.series.length || MODE_SERIE === c.ref) ? "Unités sans étiquette" : "Quantité";
-  if (!ecritOK) { $("pan").className = "pan refus"; $("pan").innerHTML = '<div class="ic">' + ICO.refus + '</div><div class="ti">Enregistrement impossible</div><div class="so">' + esc(motifKO || "écriture refusée") + '. Ne continuez pas : touchez « Fichiers de fin », puis appelez Ax2lan.</div>'; }
+  if (!ecritOK) { $("pan").className = "pan refus"; $("pan").innerHTML = '<div class="ic">' + ICO.refus + '</div><div class="ti">Enregistrement impossible</div><div class="so">' + esc(motifKO || "écriture refusée") + '. Ne continuez pas : touchez « J\'ai terminé », puis appelez Ax2lan.</div>'; }
 }
 // ---------------------------------------------------------------------------------------------------------------
 // SCANNER (DataWedge en sortie clavier, Entrée en fin de code). Une rafale de lignes rapprochées = UNE lecture.
@@ -493,7 +493,7 @@ $("b-plus").onclick = function () {
     '<div class="g1"><button class="p" id="p-ref">Taper une référence (étiquette illisible)</button><button id="p-rel">Recharger la page</button><button class="d" id="p-eff">Tout effacer</button><button id="p-r">Retour</button></div>');
   sur("p-ref", saisieManuelle);
   sur("p-r", fermer); sur("p-rel", function () { location.reload(); });
-  sur("p-eff", function () { question("Tout effacer ?", "Faites d'abord « Fichiers de fin ». " + J.length + " événements seront supprimés.", [{ lib: "Non", f: fermer }, { lib: "Continuer", cl: "d", f: function () {
+  sur("p-eff", function () { question("Tout effacer ?", "Faites d'abord « J'ai terminé ». " + J.length + " événements seront supprimés.", [{ lib: "Non", f: fermer }, { lib: "Continuer", cl: "d", f: function () {
     question("Dernière confirmation", "Cette action est définitive.", [{ lib: "Garder", f: fermer }, { lib: "Effacer définitivement", cl: "d", f: function () {
       var ancien = J;
       try { var cle = CLE + "-efface-" + Date.now(), copie = JSON.stringify(J); localStorage.setItem(cle, copie); if (localStorage.getItem(cle) !== copie) throw 0; }
