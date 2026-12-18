@@ -68,7 +68,7 @@ button:disabled{opacity:.45}
 <div id="voile"></div>
 <script>
 "use strict";
-var VERSION = "2.4 · 18/12/2026";
+var VERSION = "2.5 · 18/12/2026";
 var CLE = "dungs-inventaire-simple-v2";
 // ---------------------------------------------------------------------------------------------------------------
 // LECTURE DES CODES (reprise du lecteur strict de la v1.6, revu par Codex R7 à R9)
@@ -232,19 +232,22 @@ function rendre() {
 // Un échec d'envoi ne bloque jamais la saisie ; la copie du Zebra reste la référence.
 // ---------------------------------------------------------------------------------------------------------------
 var DEPOT = "https://api.github.com/repos/loduval/inv-kd-donnees/contents/";
-var ENVOI = { etat: "non activé", enCours: false, dernierN: 0 };
+var ENVOI = { etat: "non activé", enCours: false, dernierN: 0, aRefaire: null };
 function cleGH() { try { return localStorage.getItem(CLE + "-cle") || ""; } catch (e) { return ""; } }
 function b64(t) { return btoa(unescape(encodeURIComponent(t))); }
 function envoyer(motif) {
-  var cle = cleGH(); if (!cle || ENVOI.enCours || lectureKO) return;
-  ENVOI.enCours = true; var n = J.length, nom = DEPOT + encodeURIComponent(SESSION + ".json");
+  var cle = cleGH(); if (!cle || lectureKO) return;
+  if (ENVOI.enCours) { ENVOI.aRefaire = motif; return; }
+  ENVOI.enCours = true; ENVOI.aRefaire = null;
+  var arret = window.AbortController ? new AbortController() : null, minuteur = setTimeout(function () { if (arret) arret.abort(); }, 20000); var n = J.length, nom = DEPOT + encodeURIComponent(SESSION + ".json");
   var corps = JSON.stringify({ application: "inventaire-simple", version: VERSION, session: SESSION, envoye: maintenant(), motif: motif, journal: J }, null, 1);
   var h = { "Authorization": "Bearer " + cle, "Accept": "application/vnd.github+json" };
-  fetch(nom + "?t=" + Date.now(), { headers: h, cache: "no-store" }).then(function (r) { return r.status === 200 ? r.json() : null; })
-    .then(function (ex) { return fetch(nom, { method: "PUT", headers: h, body: JSON.stringify({ message: "Relevé " + SESSION + " n" + n, content: b64(corps), sha: ex && ex.sha ? ex.sha : undefined }) }); })
+  fetch(nom + "?t=" + Date.now(), { headers: h, cache: "no-store", signal: arret && arret.signal }).then(function (r) { return r.status === 200 ? r.json() : null; })
+    .then(function (ex) { return fetch(nom, { method: "PUT", headers: h, signal: arret && arret.signal, body: JSON.stringify({ message: "Relevé " + SESSION + " n" + n, content: b64(corps), sha: ex && ex.sha ? ex.sha : undefined }) }); })
     .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); ENVOI.dernierN = n; ENVOI.etat = "OK à " + maintenant().slice(11, 16) + " (" + n + " évén.)"; })
     .catch(function (e) { ENVOI.etat = "ÉCHEC à " + maintenant().slice(11, 16) + " (" + (e && e.message || e) + ") : nouvel essai plus tard"; })
-    .then(function () { ENVOI.enCours = false; if (ouvert && $("envoi")) $("envoi").textContent = ENVOI.etat; });
+    .then(function () { clearTimeout(minuteur); ENVOI.enCours = false; if (ouvert && $("envoi")) $("envoi").textContent = ENVOI.etat;
+      if (ENVOI.aRefaire || J.length > ENVOI.dernierN && J.length - ENVOI.dernierN >= 25) { var m = ENVOI.aRefaire || "rattrapage"; setTimeout(function () { envoyer(m); }, 1500); } });
 }
 function envoiPeutEtre() { if (J.length - ENVOI.dernierN >= 25) envoyer("toutes les 25"); }
 var lignes = [], tFin = null, tSilence = null, ouvert = false, tHors = null;
@@ -292,11 +295,11 @@ document.addEventListener("keydown", function (e) {
 // Première ligne = la lecture ; les lignes suivantes d'une même rafale sont la suite du QR (désignation),
 // sauf si elles sont elles-mêmes une étiquette complète (référence + série), traitée alors à part.
 function traiterLignes(l, entree) {
-  var brut0 = String(l[0]).replace(/^[\x00-\x20\x7f]+|[\x00-\x20\x7f]+$/g, "");
-  if (/^CLEGH:/.test(brut0)) {
-    var c = brut0.slice(6);
-    if (l.length === 1 && /^[A-Za-z0-9_]{20,255}$/.test(c)) { try { localStorage.setItem(CLE + "-cle", c); } catch (e) {} ENVOI.etat = "activé, premier envoi en cours"; panneau("ok", "ok", "Envoi à distance activé", "Les saisies seront copiées automatiquement chez Ax2lan"); bip(true); envoyer("activation"); }
-    else { panneau("refus", "refus", "QR de clé illisible", "Rescannez le QR « clé d'envoi »"); bip(false); }
+  if (l.some(function (x) { return /CLEGH|github_pat_/i.test(String(x)); })) {   // la clé n'est JAMAIS journalisée, quelle que soit la forme lue
+    var c = l.length === 1 ? String(l[0]).replace(/^[\x00-\x20\x7f]+|[\x00-\x20\x7f]+$/g, "").replace(/^\][A-Za-z][0-9A-Za-z]/, "").match(/^CLEGH:([A-Za-z0-9_]{20,255})$/) : null, garde = false;
+    if (c) { try { localStorage.setItem(CLE + "-cle", c[1]); garde = localStorage.getItem(CLE + "-cle") === c[1]; } catch (e) {} }
+    if (garde) { ENVOI.etat = "activé, premier envoi en cours"; panneau("ok", "ok", "Envoi à distance activé", "Les saisies seront copiées automatiquement chez Ax2lan"); bip(true); envoyer("activation"); }
+    else { panneau("refus", "refus", c ? "Clé non enregistrée" : "QR de clé illisible", "Rescannez le QR « clé d'envoi » seul ; sinon appelez Ax2lan"); bip(false); }
     return rendre();
   }
   if (/^TEST/.test(nettoyer(l[0])) && (l.length === 1 || (l.length === 2 && nettoyer(l[0]) === "TESTQR"))) return testDepart(l, entree);
