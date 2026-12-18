@@ -79,7 +79,7 @@ button:disabled{opacity:.45}
 <div id="voile"></div>
 <script>
 "use strict";
-var VERSION = "2.6.1 · 18/12/2026";
+var VERSION = "2.6.2 · 18/12/2026";
 var CLE = "dungs-inventaire-simple-v2";
 // ---------------------------------------------------------------------------------------------------------------
 // LECTURE DES CODES (reprise du lecteur strict de la v1.6, revu par Codex R7 à R9)
@@ -232,7 +232,6 @@ function rendre() {
     $("art").className = "art";
     $("art").innerHTML = '<div><div class="e">ARTICLE EN COURS</div><div class="r" style="color:#9aa6b4">aucun</div></div><div class="t"><b>' + nbArt + '</b><small>ARTICLES</small></div>';
   }
-  if (!J.length && PAN.ti === "Scannez un article") PAN.so = "QR de l'étiquette de rayon ou étiquette du carton · Hors réseau : " + (typeof ETAT !== "undefined" ? ETAT.horsReseau : "…");
   if (MODE_SERIE && MODE_SERIE !== E.courant) MODE_SERIE = null;
   var statut = '<div class="statut ' + PAN.cl + '">' + esc(PAN.ti) + (PAN.so ? '<br><span style="font-weight:400">' + esc(PAN.so) + "</span>" : "") + "</div>";
   $("der").style.display = "";
