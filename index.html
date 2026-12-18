@@ -73,13 +73,13 @@ button:disabled{opacity:.45}
   <div class="der" id="der"></div>
   <div class="g">
     <button class="p" id="b-qte">Quantité</button><button id="b-annul">Annuler la dernière</button>
-    <button class="v" id="b-fin">Fichiers de fin</button><button id="b-plus">Plus</button>
+    <button class="v" id="b-fin">J'ai terminé</button><button id="b-plus">Plus</button>
   </div>
 </main>
 <div id="voile"></div>
 <script>
 "use strict";
-var VERSION = "2.6.2 · 18/12/2026";
+var VERSION = "2.7 · 18/12/2026";
 var CLE = "dungs-inventaire-simple-v2";
 // ---------------------------------------------------------------------------------------------------------------
 // LECTURE DES CODES (reprise du lecteur strict de la v1.6, revu par Codex R7 à R9)
@@ -275,7 +275,7 @@ function b64(t) { return btoa(unescape(encodeURIComponent(t))); }
 function envoyer(motif) {
   var cle = cleGH(); if (!cle || lectureKO) return;
   if (ENVOI.enCours) { ENVOI.aRefaire = motif; return; }
-  ENVOI.enCours = true; ENVOI.aRefaire = null;
+  ENVOI.enCours = true; ENVOI.aRefaire = null; setTimeout(majEnvoi, 0);
   var arret = window.AbortController ? new AbortController() : null, minuteur = setTimeout(function () { if (arret) arret.abort(); }, 20000); var n = J.length, nom = DEPOT + encodeURIComponent(SESSION + ".json");
   var corps = JSON.stringify({ application: "inventaire-simple", version: VERSION, session: SESSION, envoye: maintenant(), motif: motif, journal: J }, null, 1);
   var h = { "Authorization": "Bearer " + cle, "Accept": "application/vnd.github+json" };
@@ -283,8 +283,19 @@ function envoyer(motif) {
     .then(function (ex) { return fetch(nom, { method: "PUT", headers: h, signal: arret && arret.signal, body: JSON.stringify({ message: "Relevé " + SESSION + " n" + n, content: b64(corps), sha: ex && ex.sha ? ex.sha : undefined }) }); })
     .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); ENVOI.dernierN = n; ENVOI.ok = true; ENVOI.etat = "OK à " + maintenant().slice(11, 16) + " (" + n + " évén.)"; })
     .catch(function (e) { ENVOI.ok = false; ENVOI.dernierN = J.length; ENVOI.etat = "ÉCHEC à " + maintenant().slice(11, 16) + " (" + (e && e.message || e) + ") : nouvel essai plus tard"; })
-    .then(function () { clearTimeout(minuteur); ENVOI.enCours = false; if (ouvert && $("envoi")) $("envoi").textContent = ENVOI.etat;
+    .then(function () { clearTimeout(minuteur); ENVOI.enCours = false; majEnvoi();
       if (ENVOI.ok && (ENVOI.aRefaire || J.length - ENVOI.dernierN >= 25)) { var m = ENVOI.aRefaire || "rattrapage"; setTimeout(function () { envoyer(m); }, 1500); } });
+}
+function majEnvoi() {
+  var el = $("envoi"); if (!el) return;
+  var cle = cleGH(), n = J.filter(function (e) { return !e.annule && (e.type === "article" || e.type === "serie" || e.type === "quantite"); }).length;
+  var t, cl;
+  if (!cle) { t = "Envoi non activé : touchez « Enregistrer une copie dans le Zebra », puis appelez Ax2lan"; cl = "refus"; }
+  else if (ENVOI.enCours) { t = "Envoi en cours…"; cl = "info"; }
+  else if (ENVOI.ok && ENVOI.dernierN === J.length) { t = "✓ Reçu par Ax2lan à " + ENVOI.etat.replace(/^OK à (\d\d:\d\d).*$/, "$1") + " — " + n + (n > 1 ? " saisies" : " saisie"); cl = "ok"; }
+  else if (ENVOI.ok === false) { t = "✗ Envoi impossible pour l'instant (réseau ?). Touchez « Envoyer à Ax2lan » pour réessayer"; cl = "refus"; }
+  else { t = "Envoi en attente"; cl = "info"; }
+  el.textContent = t; el.className = "statut " + cl;
 }
 function envoiPeutEtre() { if (J.length - ENVOI.dernierN >= 25) envoyer("toutes les 25"); }
 var lignes = [], tFin = null, tSilence = null, ouvert = false, tHors = null;
@@ -463,14 +474,14 @@ $("b-fin").onclick = function () {
   }
   var E = calculer(), sansQ = E.ordre.filter(function (r) { return E.A[r].qte === null && !E.A[r].series.length; });
   var nS = 0; E.ordre.forEach(function (r) { nS += E.A[r].series.length; });
-  var h = '<div class="carte"><h2>FICHIERS DE FIN</h2><div class="gr">' + E.ordre.length + " articles · " + nS + " séries</div><p>À faire à midi et en fin de journée. Les fichiers vont dans Téléchargements ; le comptage peut continuer.</p></div>";
-  if (sansQ.length) h += '<div class="liste"><div style="color:#a8431c;font-weight:700">' + sansQ.length + " article(s) scanné(s) sans quantité ni série :</div>" + sansQ.map(function (r) { return "<div><b>" + esc(r) + "</b></div>"; }).join("") + "</div>";
-  else h += '<div class="fl"><div class="carte"><div class="gr">1 · Comptage</div><p>Une ligne par quantité et par série, au format du client</p></div><div class="carte"><div class="gr">2 · Relevé complet</div><p>Toutes les lectures dans l\'ordre, indispensable pour la comparaison</p></div></div>';
-  ouvrir(h + '<div class="g1"><button class="v" id="f-1">1 · Enregistrer le Comptage</button><button class="v" id="f-2">2 · Enregistrer le Relevé complet</button><button id="f-r">Retour</button></div>');
-  var fait = function (id, nom) { var b = $(id); b.textContent = "✓ Demandé : vérifiez Téléchargements"; b.className = ""; panneau("info", "info", "Fichier demandé", nom + " : vérifiez qu'il est dans Téléchargements"); };
-  envoyer("fichiers de fin");
-  sur("f-1", function () { var nom = "Comptage_" + horo() + "_n" + J.length + ".csv"; telecharger(nom, csvComptage()); fait("f-1", nom); });
-  sur("f-2", function () { var nom = "Releve-complet_" + horo() + "_n" + J.length + ".csv"; telecharger(nom, csvReleve()); fait("f-2", nom); });
+  var h = '<div class="carte"><h2>FIN D\'INVENTAIRE</h2><div class="gr">' + E.ordre.length + (E.ordre.length > 1 ? " articles · " : " article · ") + nS + (nS > 1 ? " séries" : " série") + "</div><p>Les saisies sont envoyées à Ax2lan. Vous pouvez reprendre le comptage ensuite.</p></div>";
+  h += '<div class="carte" style="flex:none"><h2>ENVOI À AX2LAN</h2><div id="envoi" class="statut info">…</div></div>';
+  if (sansQ.length) h += '<div class="liste"><div style="color:#a8431c;font-weight:700">' + sansQ.length + " article(s) scanné(s) sans quantité ni série : allez les compter</div>" + sansQ.map(function (r) { return "<div><b>" + esc(r) + "</b></div>"; }).join("") + "</div>";
+  else h += '<div class="fl"><div class="carte" style="text-align:center"><div class="gr" style="color:#127a4b">Aucun article incomplet</div><p>Tous les articles scannés ont une quantité ou des numéros de série.</p></div></div>';
+  ouvrir(h + '<div class="g1"><button class="v" id="f-env">Envoyer à Ax2lan</button><button id="f-2">Enregistrer une copie dans le Zebra</button><button id="f-r">Retour</button></div>');
+  envoyer("j'ai terminé"); majEnvoi();
+  sur("f-env", function () { envoyer("j'ai terminé (renvoi)"); majEnvoi(); });
+  sur("f-2", function () { var nom = "Releve-complet_" + horo() + "_n" + J.length + ".csv"; telecharger(nom, csvReleve()); $("f-2").textContent = "✓ Copie demandée : voir Téléchargements"; panneau("info", "info", "Copie demandée", nom + " : vérifiez qu'il est dans Téléchargements"); });
   sur("f-r", fermer);
 };
 $("b-plus").onclick = function () {
