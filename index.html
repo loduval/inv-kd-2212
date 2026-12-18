@@ -79,7 +79,7 @@ button:disabled{opacity:.45}
 <div id="voile"></div>
 <script>
 "use strict";
-var VERSION = "2.7.1 · 18/12/2026";
+var VERSION = "2.8.0 · 18/12/2026";
 var CLE = "dungs-inventaire-simple-v2";
 // ---------------------------------------------------------------------------------------------------------------
 // LECTURE DES CODES (reprise du lecteur strict de la v1.6, revu par Codex R7 à R9)
@@ -186,18 +186,22 @@ function maintenant() { var d = new Date(), p = function (n) { return (n < 10 ? 
 function ajouterEv(ev) { if (lectureKO) { ecritOK = false; return false; } ev.n = J.length + 1; ev.h = maintenant(); J.push(ev); if (!ecrireJ()) { J.pop(); return false; } envoiPeutEtre(); return true; }
 // État recalculé : par référence, quantité (ajout / remplacement) et séries distinctes ; article en cours.
 function calculer() {
-  var A = {}, ordre = [], courant = null, lus = 0;
+  var A = {}, ordre = [], courant = null, lus = 0, dernierArt = null;
   function art(r) { if (!A[r]) { A[r] = { ref: r, qte: null, series: [], vu: {} }; ordre.push(r); } return A[r]; }
   J.forEach(function (e) {
     if (e.annule && e.type !== "annulation") return;
-    if (e.type === "article") { art(e.ref); courant = e.ref; lus++; }
-    else if (e.type === "serie") { var a = art(e.ref); if (!a.vu[e.serie]) { a.vu[e.serie] = 1; a.series.push(e.serie); } courant = e.ref; lus++; }
+    if (e.type === "article") { art(e.ref); courant = e.ref; dernierArt = e.ref; lus++; }
+    else if (e.type === "serie") { var a = art(e.ref); if (!a.vu[e.serie]) { a.vu[e.serie] = 1; a.series.push(e.serie); } courant = e.ref; dernierArt = e.ref; lus++; }
     else if (e.type === "quantite") { var b = art(e.ref); b.qte = e.mode === "ajout" && b.qte !== null ? b.qte + e.qte : e.qte; courant = e.sansEtiq ? e.ref : null; }
     else if (e.type === "doublon") { courant = e.ref; }
     else if (e.type === "refus" || e.type === "test") { courant = null; }
     else if (e.type === "annulation" || e.type === "fin") { courant = null; }
   });
-  return { A: A, ordre: ordre, courant: courant, lus: lus };
+  // Article « en attente » : le dernier article scanné (ou tapé) qui n'a encore ni quantité ni numéro de série.
+  // Tant qu'il existe, on ne peut pas passer à un autre article (règle du 18/12) ; « J'ai terminé » reste possible et le liste.
+  // Une série d'un autre article (étiquette complète, journaux d'avant la v2.8) fait passer à cet article : plus d'attente.
+  var attente = dernierArt && A[dernierArt].qte === null && !A[dernierArt].series.length ? dernierArt : null;
+  return { A: A, ordre: ordre, courant: courant, lus: lus, attente: attente };
 }
 // ---------------------------------------------------------------------------------------------------------------
 // AFFICHAGE
@@ -371,10 +375,17 @@ function testDepart(l, entree) {
   panneau(ok ? "ok" : "refus", ok ? "ok" : "refus", ok ? "Test réussi" : "Test ÉCHOUÉ : ne pas compter", detail + (entree === "Enter" ? " · touche Entrée reçue" : entree === "Tab" ? " · touche Tab reçue au lieu d'Entrée" : " · PAS de touche Entrée") + (ok ? "" : " · appelez Ax2lan"));
   bip(ok); rendre();
 }
+// Refus sans écriture dans le journal : l'article en attente reste l'article en cours.
+function bloquerAttente(E) {
+  var p = E.attente;
+  panneau("refus", "refus", "Article " + p + " pas encore compté", (E.courant === p ? "Touchez Quantité ou scannez ses numéros de série" : "Rescannez son QR code, puis comptez-le") + ". Scanné par erreur ? « Annuler la dernière »");
+  bip(false); return rendre();
+}
 function traiter(code, brut) {
   if (!String(code).replace(/[\s\x00-\x1f]/g, "")) return;
   var E = calculer(), r = analyser(code, E.courant);
   if (r.type === "refus") { ajouterEv({ type: "refus", brut: brut }); panneau("refus", "refus", r.titre, r.sous + " · puis rescannez l'article"); bip(false); return rendre(); }
+  if ((r.type === "article" || r.type === "serie") && E.attente && r.ref !== E.attente) return bloquerAttente(E);
   if (r.type === "article") {
     if (!ajouterEv({ type: "article", ref: r.ref, brut: brut })) return rendre();
     var a = E.A[r.ref];
@@ -435,6 +446,7 @@ function saisieManuelle() {
   sur("m-non", fermer);
   sur("m-oui", function () {
     if (!RE_REF.test(n)) { $("aff").textContent = n + " ?"; bip(false); return; }
+    var E0 = calculer(); if (E0.attente && n !== E0.attente) { fermer(); return bloquerAttente(E0); }
     if (ajouterEv({ type: "article", ref: n, manuel: true })) { panneau("info", "scan", "Article " + n + " (tapé)", "Scannez les séries, ou touchez Quantité"); bip(true); }
     fermer();
   });
