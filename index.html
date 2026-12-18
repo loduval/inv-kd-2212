@@ -68,7 +68,7 @@ button:disabled{opacity:.45}
 <div id="voile"></div>
 <script>
 "use strict";
-var VERSION = "2.5.1 · 18/12/2026";
+var VERSION = "2.5.2 · 18/12/2026";
 var CLE = "dungs-inventaire-simple-v2";
 // ---------------------------------------------------------------------------------------------------------------
 // LECTURE DES CODES (reprise du lecteur strict de la v1.6, revu par Codex R7 à R9)
@@ -107,6 +107,7 @@ function lireDI(brut) {
 //  - série (forme ci-dessus, éventuellement précédée de S) : série de l'article en cours ;
 //  - référence (forme ci-dessus) : un article (QR de l'étiquette de rayon, première ligne) ;
 //  - le reste est refusé (mais conservé dans le relevé).
+var REFS_A = ["210318A", "210319A"];   // seules références à lettre des états Sage 2024-2025
 var RE_SERIE = /^S?([0-9]{8,14}|0[0-9]{6})$/, RE_REF = /^([0-9]{6}|[1-9][0-9]{6}|[0-9]{6}[A-Z])$/;
 function analyser(brut, courant) {
   var di = lireDI(brut);
@@ -120,11 +121,13 @@ function analyser(brut, courant) {
   }
   if (RE_REF.test(n)) return { type: "article", ref: n };
   // QR de rayon dont le saut de ligne n'a pas été transmis : « 011775Robinet R 1/2 » (référence collée à la désignation)
-  // accepté seulement si la suite est clairement une désignation : commence par une lettre (pas « A » après 6 chiffres :
-  // les références à lettre connues sont 6 chiffres + A), contient une minuscule ou un espace, et ne ressemble pas à une série « S… ».
+  // accepté seulement si la suite est clairement une désignation : commence par une lettre, contient une minuscule ou un espace,
+  // et ne ressemble pas à une série « S… » ; « 210318A… » / « 210319A… » = références à lettre connues.
   var c = String(brut).replace(/^[\x00-\x20\x7f]+/, "").replace(/^\][A-Za-z][0-9A-Za-z]/, "").match(/^([0-9]{6,7})([A-Za-z].*)$/);
-  if (c && RE_REF.test(c[1]) && /[a-z ]/.test(c[2]) && !/^S?[0-9]/.test(c[2]) && !(c[1].length === 6 && /^A/.test(c[2])))
+  if (c && RE_REF.test(c[1]) && /[a-z ]/.test(c[2]) && !/^S?[0-9]/.test(c[2])) {
+    if (c[1].length === 6 && c[2].charAt(0) === "A" && REFS_A.indexOf(c[1] + "A") >= 0) return { type: "article", ref: c[1] + "A", colle: true };
     return { type: "article", ref: c[1], colle: true };
+  }
   return { type: "refus", titre: "Code non reconnu", sous: (n || "(vide)").slice(0, 40) };
 }
 // ---------------------------------------------------------------------------------------------------------------
